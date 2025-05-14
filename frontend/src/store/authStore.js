@@ -48,10 +48,16 @@ export const useAuthStore = create(
         set({ loading: true, error: null })
         
         try {
-          const response = await api.post('/auth/login', {
-            username: email, // FastAPI OAuth expects 'username'
-            password
-          })
+          // Use URLSearchParams for form data (OAuth2 expects this format)
+          const formData = new URLSearchParams();
+          formData.append('username', email); // FastAPI OAuth expects 'username'
+          formData.append('password', password);
+          
+          const response = await api.post('/auth/login', formData, {
+            headers: {
+              'Content-Type': 'application/x-www-form-urlencoded'
+            }
+          });
           
           const { access_token } = response.data
           
