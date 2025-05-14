@@ -74,6 +74,61 @@ async def get_user_interviews(
     
     return formatted_sessions
 
+@router.get("/{session_id}")
+async def get_interview_session(
+    session_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Get interview session details by ID
+    
+    Args:
+        session_id: Interview session ID
+        db: Database session
+        current_user: Authenticated user
+        
+    Returns:
+        Interview session details including rounds, questions, etc.
+    """
+    # Verify session exists and belongs to user
+    result = await db.execute(
+        select(InterviewSession).where(
+            InterviewSession.id == session_id,
+            InterviewSession.user_id == current_user.id
+        )
+    )
+    session = result.scalars().first()
+    
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Interview session not found"
+        )
+    
+    # Get questions for this session
+    result = await db.execute(
+        select(Question)
+        .where(Question.session_id == session_id)
+        .order_by(Question.turn.asc())
+    )
+    questions = result.scalars().all()
+    
+    # Format the response
+    return {
+        "id": session.id,
+        "role": session.role,
+        "company": session.company,
+        "status": session.status,
+        "started_at": session.started_at,
+        "finished_at": session.finished_at,
+        "resume_id": session.resume_id,
+        "rounds": session.rounds,
+        "tts_enabled": session.tts_enabled,
+        "current_question": questions[0].text if questions else None,
+        "question_count": len(questions)
+    }
+
 @router.post("/start", response_model=InterviewStartResponse)
 async def start_interview(
     interview_data: InterviewStart,

@@ -51,3 +51,13 @@ export const getUserInterviews = async () => {
   const response = await api.get('/interview/user');
   return response.data;
 };
+
+/**
+ * Get interview session details by ID
+ * @param {number} sessionId - Interview session ID
+ * @returns {Promise} - Session details including rounds, role, company, etc.
+ */
+export const getInterviewSession = async (sessionId) => {
+  const response = await api.get(`/interview/${sessionId}`);
+  return response.data;
+};

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { submitAnswer, finishInterview } from '../api/interviewApi';
+import { submitAnswer, finishInterview, getInterviewSession } from '../api/interviewApi';
 import QuestionCard from '../components/QuestionCard';
 import AudioRecorder from '../components/AudioRecorder';
 
@@ -18,30 +18,42 @@ const Interview = () => {
   const [currentQuestion, setCurrentQuestion] = useState('');
   const [answer, setAnswer] = useState('');
   const [currentRound, setCurrentRound] = useState(1);
-  const [totalRounds, setTotalRounds] = useState(5);
+  // Get the rounds value from sessionStorage if available, default to 5 if not
+  const [totalRounds, setTotalRounds] = useState(() => {
+    // Store the rounds value in sessionStorage when starting an interview
+    const storedRounds = sessionStorage.getItem('interviewRounds');
+    return storedRounds ? parseInt(storedRounds, 10) : 5;
+  });
   const [isRecording, setIsRecording] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [ttsEnabled, setTtsEnabled] = useState(false);
+  const [loading, setLoading] = useState(true);
   
   // Load interview session data
   useEffect(() => {
     const fetchSessionData = async () => {
+      if (!sessionId) {
+        setError('No resume selected. Please go back and select a resume.');
+        setLoading(false);
+        return;
+      }
+      
       try {
-        // In a real implementation, we would fetch the session data
-        // For now, we'll use the sessionId from the URL and assume it's valid
+        // Fetch the session data from the API
+        const sessionData = await getInterviewSession(parseInt(sessionId));
         
-        // This would be replaced with an API call to get the session details
-        setSession({ id: sessionId });
-        
-        // For demo purposes, we'll set a sample question
-        setCurrentQuestion("Tell me about your background and experience related to this role.");
+        // Update state with session details
+        setSession(sessionData);
+        setCurrentQuestion(sessionData.current_question || "Tell me about your background and experience related to this role.");
         setCurrentRound(1);
-        setTotalRounds(5);
-        setTtsEnabled(false);
+        // Keep using the value from sessionStorage instead of overriding it
+        setTtsEnabled(sessionData.tts_enabled || false);
+        setLoading(false);
       } catch (err) {
         console.error('Error fetching session data:', err);
         setError('Failed to load interview session. Please try again.');
+        setLoading(false);
       }
     };
     

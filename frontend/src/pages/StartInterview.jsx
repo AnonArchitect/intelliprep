@@ -52,9 +52,16 @@ const StartInterview = () => {
   // Handle form input changes
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+    
+    // Convert specific fields to the appropriate type
+    let processedValue = value;
+    if (name === 'rounds') {
+      processedValue = parseInt(value, 10);
+    }
+    
     setFormData({
       ...formData,
-      [name]: type === 'checkbox' ? checked : value
+      [name]: type === 'checkbox' ? checked : processedValue
     });
   };
   
@@ -69,6 +76,9 @@ const StartInterview = () => {
     
     try {
       setSubmitting(true);
+      
+      // Store the selected rounds value in sessionStorage
+      sessionStorage.setItem('interviewRounds', formData.rounds.toString());
       
       // Start the interview session
       const response = await startInterview({
