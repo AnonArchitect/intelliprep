@@ -152,13 +152,27 @@ async def build_transcript(db: AsyncSession, session_id: int) -> str:
             f"\n## Questions and Answers\n"
         ]
         
-        # Query all questions and answers for this session
+        # Directly query both questions and their corresponding answers
+        from sqlalchemy import select, outerjoin
+        from ..models.models import Question, Answer
+        
+        # First, get all questions for this session
         result = await db.execute(
             select(Question)
             .where(Question.session_id == session_id)
             .order_by(Question.turn)
         )
         questions = result.scalars().all()
+        
+        # For each question, explicitly query its answer
+        for question in questions:
+            answer_result = await db.execute(
+                select(Answer)
+                .where(Answer.question_id == question.id)
+            )
+            answer = answer_result.scalars().first()
+            # Manually set the answer relationship
+            question.answer = answer
         
         # No questions found
         if not questions:
@@ -172,8 +186,11 @@ async def build_transcript(db: AsyncSession, session_id: int) -> str:
             
             # Get answer for this question
             answer_text = "[No answer provided]"
-            if hasattr(q, 'answer') and q.answer and q.answer.text:
-                answer_text = q.answer.text
+            if hasattr(q, 'answer') and q.answer:
+                # Debug log to help diagnose issues
+                print(f"Answer for question {q.id}: {q.answer.id if q.answer else 'None'}, text: {q.answer.text if q.answer else 'None'}")
+                if q.answer.text:
+                    answer_text = q.answer.text
             
             transcript.append(f"Candidate: {answer_text}\n")
         
