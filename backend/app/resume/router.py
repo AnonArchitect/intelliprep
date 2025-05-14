@@ -15,6 +15,59 @@ from ..auth.service import get_current_user
 
 router = APIRouter()
 
+@router.get("/user")
+async def get_user_resumes(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Get all resumes for the current user
+    
+    Args:
+        db: Database session
+        current_user: Authenticated user
+        
+    Returns:
+        List of resumes with basic details
+    """
+    # Query all resumes for the user
+    result = await db.execute(
+        select(Resume)
+        .where(Resume.user_id == current_user.id)
+        .order_by(Resume.uploaded_at.desc())
+    )
+    
+    resumes = result.scalars().all()
+    
+    # Format the response
+    formatted_resumes = []
+    for resume in resumes:
+        # Parse the extracted JSON data
+        extracted_data = {}
+        if resume.extracted_json:
+            try:
+                if isinstance(resume.extracted_json, str):
+                    extracted_data = json.loads(resume.extracted_json)
+                else:
+                    extracted_data = resume.extracted_json
+            except json.JSONDecodeError:
+                # If JSON parsing fails, use empty dict
+                extracted_data = {}
+        
+        # Get skills and experience from extracted data
+        skills = extracted_data.get("skills", [])
+        experience_years = extracted_data.get("experience_years", 0)
+        
+        formatted_resumes.append({
+            "id": resume.id,
+            "filename": resume.filename,
+            "uploaded_at": resume.uploaded_at,
+            "skills": skills,
+            "experience_years": experience_years
+        })
+    
+    return formatted_resumes
+
 @router.post("/upload", response_model=ResumeUploadResponse)
 async def upload_resume(
     file: UploadFile = File(...),

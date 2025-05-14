@@ -124,18 +124,61 @@ async def build_transcript(db: AsyncSession, session_id: int) -> str:
     Returns:
         Formatted transcript text
     """
-    # Query all questions and answers for this session
-    result = await db.execute(
-        select(Question)
-        .where(Question.session_id == session_id)
-        .order_by(Question.turn)
-    )
-    questions = result.scalars().all()
-    
-    transcript = []
-    for q in questions:
-        transcript.append(f"Interviewer: {q.text}")
-        if q.answer and q.answer.text:
-            transcript.append(f"Candidate: {q.answer.text}")
-    
-    return "\n\n".join(transcript)
+    try:
+        # Get session details
+        session_result = await db.execute(
+            select(InterviewSession).where(InterviewSession.id == session_id)
+        )
+        session = session_result.scalars().first()
+        
+        if not session:
+            return "Error: Interview session not found."
+        
+        # Get resume details if available
+        resume_name = "Not specified"
+        if session.resume_id:
+            resume_result = await db.execute(
+                select(Resume.filename).where(Resume.id == session.resume_id)
+            )
+            resume_name = resume_result.scalar_one_or_none() or "Not specified"
+        
+        # Add session metadata
+        transcript = [
+            f"# Interview Transcript",
+            f"Role: {session.role}",
+            f"Company: {session.company}",
+            f"Resume: {resume_name}",
+            f"Date: {session.started_at.strftime('%Y-%m-%d %H:%M') if session.started_at else 'Not recorded'}",
+            f"\n## Questions and Answers\n"
+        ]
+        
+        # Query all questions and answers for this session
+        result = await db.execute(
+            select(Question)
+            .where(Question.session_id == session_id)
+            .order_by(Question.turn)
+        )
+        questions = result.scalars().all()
+        
+        # No questions found
+        if not questions:
+            transcript.append("No questions or answers recorded for this interview.")
+            return "\n".join(transcript)
+        
+        # Add Q&A pairs
+        for i, q in enumerate(questions, 1):
+            transcript.append(f"### Question {i}")
+            transcript.append(f"Interviewer: {q.text}")
+            
+            # Get answer for this question
+            answer_text = "[No answer provided]"
+            if hasattr(q, 'answer') and q.answer and q.answer.text:
+                answer_text = q.answer.text
+            
+            transcript.append(f"Candidate: {answer_text}\n")
+        
+        return "\n".join(transcript)
+        
+    except Exception as e:
+        # Provide a fallback transcript in case of errors
+        return f"Error building transcript: {str(e)}\n\nPlease try again or contact support if the issue persists."

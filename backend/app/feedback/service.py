@@ -50,6 +50,10 @@ async def generate_feedback_from_transcript(transcript: str) -> str:
     Returns:
         Generated feedback text
     """
+    # Check if OpenAI API key is set
+    if not settings.OPENAI_API_KEY or settings.OPENAI_API_KEY == "your_openai_api_key_here":
+        # Return a default feedback if no API key is available
+        return generate_default_feedback(transcript)
     feedback_prompt = f"""
     You are an expert interviewer. Provide constructive feedback on the following Q&A transcript.
     Highlight strengths, areas for improvement, and give example model answers where relevant.
@@ -69,6 +73,55 @@ async def generate_feedback_from_transcript(transcript: str) -> str:
         # Log error and return fallback feedback
         print(f"Error generating feedback: {e}")
         return "Unable to generate detailed feedback. Please try again later."
+
+def generate_default_feedback(transcript: str) -> str:
+    """
+    Generate default feedback when OpenAI API is not available
+    
+    Args:
+        transcript: Interview transcript text
+        
+    Returns:
+        Default feedback text
+    """
+    # Count the number of questions and answers
+    qa_pairs = transcript.count("Interviewer:")
+    
+    # Extract some basic information from the transcript
+    lines = transcript.split("\n")
+    role = ""
+    company = ""
+    
+    for line in lines[:10]:  # Check first 10 lines for context
+        if "Role:" in line:
+            role = line.split("Role:")[1].strip()
+        if "Company:" in line:
+            company = line.split("Company:")[1].strip()
+    
+    # Generate a generic but helpful feedback
+    feedback = f"""# Interview Feedback Report
+
+## Overview
+This feedback is based on your mock interview for the {role} position at {company}.
+
+## Strengths
+- You completed a {qa_pairs}-question interview, demonstrating your ability to engage with the interviewer.
+- You provided detailed responses to technical and behavioral questions.
+
+## Areas for Improvement
+- Continue practicing concise answers that highlight your specific achievements.
+- Use the STAR method (Situation, Task, Action, Result) for behavioral questions.
+- Prepare more specific examples from your past experience.
+
+## Next Steps
+- Review your answers and practice articulating your experiences more clearly.
+- Research more about {company} and tailor your responses to their values and needs.
+- Practice with more mock interviews to build confidence.
+
+Thank you for using IntelliPrep! This is a default feedback generated without AI analysis. For more personalized feedback, please ensure your OpenAI API key is configured correctly.
+"""
+    
+    return feedback
 
 async def save_to_file(session_id: int, feedback_id: str, filename: str, content: str) -> str:
     """

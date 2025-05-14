@@ -11,6 +11,7 @@ import Login from './pages/Login'
 import Signup from './pages/Signup'
 import Dashboard from './pages/Dashboard'
 import UploadResume from './pages/UploadResume'
+import StartInterview from './pages/StartInterview'
 import Interview from './pages/Interview'
 import Report from './pages/Report'
 import NotFound from './pages/NotFound'
@@ -56,6 +57,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/upload-resume" element={<UploadResume />} />
+          <Route path="/start-interview" element={<StartInterview />} />
           <Route path="/interview/:sessionId" element={<Interview />} />
           <Route path="/report/:sessionId" element={<Report />} />
         </Route>

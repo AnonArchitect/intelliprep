@@ -20,6 +20,60 @@ from ..feedback.service import generate_feedback
 
 router = APIRouter()
 
+@router.get("/user")
+async def get_user_interviews(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Get all interview sessions for the current user
+    
+    Args:
+        db: Database session
+        current_user: Authenticated user
+        
+    Returns:
+        List of interview sessions with basic details
+    """
+    # Query all interview sessions for the user
+    result = await db.execute(
+        select(InterviewSession)
+        .where(InterviewSession.user_id == current_user.id)
+        .order_by(InterviewSession.started_at.desc())
+    )
+    
+    sessions = result.scalars().all()
+    
+    # Format the response
+    formatted_sessions = []
+    for session in sessions:
+        # Get the resume name if available
+        resume_name = None
+        if session.resume_id:
+            resume_result = await db.execute(
+                select(Resume.filename).where(Resume.id == session.resume_id)
+            )
+            resume_name = resume_result.scalar_one_or_none()
+        
+        # Get question count
+        question_result = await db.execute(
+            select(Question).where(Question.session_id == session.id)
+        )
+        questions = question_result.scalars().all()
+        
+        formatted_sessions.append({
+            "id": session.id,
+            "role": session.role,
+            "company": session.company,
+            "status": session.status,
+            "started_at": session.started_at,
+            "finished_at": session.finished_at,
+            "resume": resume_name,
+            "question_count": len(questions)
+        })
+    
+    return formatted_sessions
+
 @router.post("/start", response_model=InterviewStartResponse)
 async def start_interview(
     interview_data: InterviewStart,
