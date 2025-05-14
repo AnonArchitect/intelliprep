@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
+import ReCAPTCHA from 'react-google-recaptcha';
 
 /**
  * Login page component
@@ -11,6 +12,8 @@ const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [formError, setFormError] = useState('');
+  const [recaptchaToken, setRecaptchaToken] = useState('');  
+  const recaptchaRef = useRef(null);
   
   // Auth store
   const { login, loading, error } = useAuthStore();
@@ -27,13 +30,28 @@ const Login = () => {
       return;
     }
     
+    // Check reCAPTCHA
+    if (!recaptchaToken) {
+      setFormError('Please complete the CAPTCHA verification');
+      return;
+    }
+    
     // Attempt login
-    const success = await login(email, password);
+    const success = await login(email, password, recaptchaToken);
     
     // Redirect on success
     if (success) {
       navigate('/dashboard');
+    } else {
+      // Reset reCAPTCHA on failure
+      recaptchaRef.current?.reset();
+      setRecaptchaToken('');
     }
+  };
+  
+  // Handle reCAPTCHA change
+  const handleRecaptchaChange = (token) => {
+    setRecaptchaToken(token);
   };
   
   return (
@@ -76,6 +94,18 @@ const Login = () => {
               placeholder="••••••••"
               disabled={loading}
             />
+          </div>
+          
+          <div className="mt-md mb-md">
+            <ReCAPTCHA
+              ref={recaptchaRef}
+              sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI" // Replace with your actual site key
+              onChange={handleRecaptchaChange}
+              disabled={loading}
+            />
+            <small className="text-secondary">
+              This site is protected by reCAPTCHA
+            </small>
           </div>
           
           <button 

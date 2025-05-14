@@ -4,6 +4,7 @@ Configuration settings for IntelliPrep application.
 import os
 from pydantic_settings import BaseSettings
 from typing import Optional
+from decouple import config
 
 class Settings(BaseSettings):
     """Application settings with environment variable support"""
@@ -32,9 +33,12 @@ class Settings(BaseSettings):
     REPORT_DIR: str = os.getenv("REPORT_DIR", "./uploads/reports")
     
     # Server Configuration
-    PORT: int = int(os.getenv("PORT", "8000"))
+    PORT: int = int(os.getenv("PORT", "8080"))
     HOST: str = os.getenv("HOST", "0.0.0.0")
     DEBUG: bool = os.getenv("DEBUG", "True").lower() in ("true", "1", "t")
+    
+    # reCAPTCHA Configuration
+    RECAPTCHA_SECRET_KEY: str = os.getenv("RECAPTCHA_SECRET_KEY", "")
     
     class Config:
         env_file = ".env"

@@ -7,11 +7,13 @@ class UserCreate(BaseModel):
     """Schema for user registration"""
     email: EmailStr
     password: str
+    recaptcha_token: str
 
 class UserLogin(BaseModel):
     """Schema for user login"""
     email: EmailStr
     password: str
+    recaptcha_token: str
 
 class Token(BaseModel):
     """Schema for JWT token response"""

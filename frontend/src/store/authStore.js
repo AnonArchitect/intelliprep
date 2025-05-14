@@ -43,21 +43,34 @@ export const useAuthStore = create(
        * Login user with email and password
        * @param {string} email - User email
        * @param {string} password - User password
+       * @param {string} recaptchaToken - Google reCAPTCHA response token
        */
-      login: async (email, password) => {
+      login: async (email, password, recaptchaToken) => {
         set({ loading: true, error: null })
         
         try {
-          // Use URLSearchParams for form data (OAuth2 expects this format)
-          const formData = new URLSearchParams();
-          formData.append('username', email); // FastAPI OAuth expects 'username'
-          formData.append('password', password);
+          let response;
           
-          const response = await api.post('/auth/login', formData, {
-            headers: {
-              'Content-Type': 'application/x-www-form-urlencoded'
-            }
-          });
+          if (recaptchaToken) {
+            // Use reCAPTCHA-enabled endpoint if token is provided
+            response = await api.post('/auth/login-with-captcha', {
+              email,
+              password,
+              recaptcha_token: recaptchaToken
+            });
+          } else {
+            // Fallback to original login for backward compatibility
+            // Use URLSearchParams for form data (OAuth2 expects this format)
+            const formData = new URLSearchParams();
+            formData.append('username', email); // FastAPI OAuth expects 'username'
+            formData.append('password', password);
+            
+            response = await api.post('/auth/login', formData, {
+              headers: {
+                'Content-Type': 'application/x-www-form-urlencoded'
+              }
+            });
+          }
           
           const { access_token } = response.data
           
@@ -86,15 +99,20 @@ export const useAuthStore = create(
        * Register new user
        * @param {string} email - User email
        * @param {string} password - User password
+       * @param {string} recaptchaToken - Google reCAPTCHA response token
        */
-      signup: async (email, password) => {
+      signup: async (email, password, recaptchaToken) => {
         set({ loading: true, error: null })
         
         try {
-          await api.post('/auth/signup', { email, password })
+          await api.post('/auth/signup', {
+            email,
+            password,
+            recaptcha_token: recaptchaToken
+          })
           
-          // Auto-login after successful signup
-          return await get().login(email, password)
+          // Auto-login after successful signup - pass along the reCAPTCHA token
+          return await get().login(email, password, recaptchaToken)
         } catch (error) {
           console.error('Signup error:', error)
           set({ 
