@@ -23,12 +23,18 @@ class Settings(BaseSettings):
     # OpenAI
     OPENAI_API_KEY: Optional[str] = os.getenv("OPENAI_API_KEY")
     GPT_MODEL: str = os.getenv("GPT_MODEL", "gpt-4o-mini")
+    WHISPER_MODEL_SIZE: str = os.getenv("WHISPER_MODEL_SIZE", "base.en")
     
     # File Storage
     UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", "./uploads")
     AUDIO_DIR: str = os.getenv("AUDIO_DIR", "./uploads/audio")
     RESUME_DIR: str = os.getenv("RESUME_DIR", "./uploads/resume")
     REPORT_DIR: str = os.getenv("REPORT_DIR", "./uploads/reports")
+    
+    # Server Configuration
+    PORT: int = int(os.getenv("PORT", "8000"))
+    HOST: str = os.getenv("HOST", "0.0.0.0")
+    DEBUG: bool = os.getenv("DEBUG", "True").lower() in ("true", "1", "t")
     
     class Config:
         env_file = ".env"

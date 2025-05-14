@@ -1,9 +1,10 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
+import { AudioRecorder as VoiceRecorder } from 'react-audio-voice-recorder';
 import { transcribeAudio } from '../api/audioApi';
 
 /**
  * Audio recorder component for interview answers
- * Uses MediaRecorder API to record audio and send for transcription
+ * Uses react-audio-voice-recorder to record audio and send for transcription
  * 
  * @param {Object} props
  * @param {Function} props.onTranscriptionComplete - Callback when transcription is complete
@@ -13,132 +14,69 @@ import { transcribeAudio } from '../api/audioApi';
 const AudioRecorder = ({ onTranscriptionComplete, isRecording, setIsRecording }) => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState(null);
-  const mediaRecorderRef = useRef(null);
-  const audioChunksRef = useRef([]);
-  
-  // Start recording audio
-  const startRecording = async () => {
-    try {
-      // Reset state
-      setError(null);
-      audioChunksRef.current = [];
-      
-      // Request microphone access
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      
-      // Create media recorder
-      const mediaRecorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = mediaRecorder;
-      
-      // Set up event handlers
-      mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
-        }
-      };
-      
-      mediaRecorder.onstop = async () => {
-        // Create audio blob from chunks
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/wav' });
-        
-        // Process the audio
-        await processAudio(audioBlob);
-        
-        // Stop all tracks in the stream
-        stream.getTracks().forEach(track => track.stop());
-      };
-      
-      // Start recording
-      mediaRecorder.start();
-      setIsRecording(true);
-    } catch (err) {
-      console.error('Error starting recording:', err);
-      setError('Microphone access denied. Please allow microphone access and try again.');
-      setIsRecording(false);
-    }
-  };
-  
-  // Stop recording audio
-  const stopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
-    }
-  };
   
   // Process recorded audio
   const processAudio = async (audioBlob) => {
     try {
       setIsProcessing(true);
+      setIsRecording(false);
       
-      // Create file from blob
-      const audioFile = new File([audioBlob], 'recording.wav', { type: 'audio/wav' });
+      // Create a FormData object to send the audio file
+      const formData = new FormData();
+      formData.append('audio', audioBlob, 'recording.wav');
       
-      // Send to API for transcription
-      const result = await transcribeAudio(audioFile);
+      // Send for transcription
+      const response = await transcribeAudio(formData);
       
-      // Call callback with transcribed text
-      onTranscriptionComplete(result.text);
+      // Call the callback with the transcription
+      if (response && response.text) {
+        onTranscriptionComplete(response.text);
+      } else {
+        throw new Error('Transcription failed');
+      }
     } catch (err) {
       console.error('Error processing audio:', err);
-      setError('Failed to transcribe audio. Please try again or type your answer instead.');
-      onTranscriptionComplete(''); // Call with empty string to allow manual entry
+      setError('Failed to transcribe audio. Please try again.');
     } finally {
       setIsProcessing(false);
     }
   };
   
+  // Handler for when recording starts
+  const handleRecordingStart = () => {
+    setError(null);
+    setIsRecording(true);
+  };
+  
   return (
-    <div className="card">
-      <h3>Voice Recording</h3>
+    <div className="audio-recorder">
+      {error && <div className="error-message">{error}</div>}
       
-      <div className="flex flex-col items-center gap-md">
-        {/* Recording button */}
-        {!isRecording ? (
-          <button 
-            onClick={startRecording}
-            disabled={isProcessing}
-            className="btn btn-primary"
-          >
-            Start Recording
-          </button>
-        ) : (
-          <button 
-            onClick={stopRecording}
-            className="btn btn-danger"
-          >
-            Stop Recording
-          </button>
-        )}
-        
-        {/* Status indicators */}
-        {isRecording && (
-          <div className="flex items-center gap-sm">
-            <div className="spinner" style={{ borderTopColor: 'var(--danger)' }}></div>
-            <span>Recording...</span>
-          </div>
-        )}
+      <div className="recorder-controls">
+        <VoiceRecorder 
+          onRecordingComplete={processAudio}
+          onStartRecording={handleRecordingStart}
+          audioTrackConstraints={{
+            noiseSuppression: true,
+            echoCancellation: true,
+          }}
+          downloadOnSavePress={false}
+          downloadFileExtension="wav"
+          showVisualizer={true}
+        />
         
         {isProcessing && (
-          <div className="flex items-center gap-sm">
+          <div className="processing-indicator">
             <div className="spinner"></div>
             <span>Transcribing audio...</span>
           </div>
         )}
-        
-        {/* Error message */}
-        {error && (
-          <div className="alert alert-danger">
-            {error}
-          </div>
-        )}
-        
-        {/* Instructions */}
-        <p className="text-secondary text-sm">
-          Click "Start Recording" and speak your answer clearly. 
-          Click "Stop Recording" when you're finished.
-        </p>
       </div>
+      
+      {/* Instructions */}
+      <p className="text-secondary text-sm">
+        Click the microphone icon to start recording and the stop button when finished.
+      </p>
     </div>
   );
 };

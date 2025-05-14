@@ -5,7 +5,7 @@ Handles file uploads and resume parsing using resume-parser.
 import os
 import uuid
 from fastapi import UploadFile
-import resumeparse
+from . import resumeparse  # Import local resumeparse module
 import docx
 import fitz  # PyMuPDF
 from ..config import settings
