@@ -5,9 +5,9 @@ import os
 from typing import Optional, Dict, Any, List, Tuple
 import openai
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.future import select
+from sqlalchemy import select, outerjoin
 
-from ..models.models import InterviewSession, Resume, Question
+from ..models.models import InterviewSession, Resume, Question, Answer
 from ..config import settings
 
 # Set OpenAI API key from settings
@@ -151,10 +151,6 @@ async def build_transcript(db: AsyncSession, session_id: int) -> str:
             f"Date: {session.started_at.strftime('%Y-%m-%d %H:%M') if session.started_at else 'Not recorded'}",
             f"\n## Questions and Answers\n"
         ]
-        
-        # Directly query both questions and their corresponding answers
-        from sqlalchemy import select, outerjoin
-        from ..models.models import Question, Answer
         
         # First, get all questions for this session
         result = await db.execute(

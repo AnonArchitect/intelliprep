@@ -22,43 +22,37 @@ const Report = () => {
       try {
         setLoading(true);
         
-        // For demo purposes, we'll set sample content
-        // In a real implementation, we would fetch this from the API
-        setFeedbackContent(`
-# Interview Feedback
-
-## Strengths
-- Demonstrated strong technical knowledge in backend development
-- Provided specific examples of past projects
-- Clearly articulated problem-solving approach
-
-## Areas for Improvement
-- Consider providing more concise answers to behavioral questions
-- Elaborate more on teamwork experiences
-- Practice explaining complex technical concepts in simpler terms
-
-## Example Responses
-For the question about handling a difficult team situation, a more effective response would be:
-"When our team faced conflicting priorities on the payment processing feature, I organized a prioritization workshop with stakeholders. We used a weighted scoring model to reach consensus, resulting in a clear roadmap that satisfied both business and technical requirements."
-
-## Overall Assessment
-You demonstrated solid technical skills and experience. Focus on structuring your responses with the STAR method (Situation, Task, Action, Result) for behavioral questions to make your answers more impactful.
-        `);
+        // Fetch actual feedback and transcript from the backend API
+        const fetchFeedbackText = async () => {
+          try {
+            const feedbackBlob = await getFeedback(sessionId);
+            return await feedbackBlob.text();
+          } catch (error) {
+            console.error('Error fetching feedback:', error);
+            // Generate fallback feedback content
+            return generateFallbackFeedback(sessionId);
+          }
+        };
         
-        setTranscriptContent(`
-Interviewer: Tell me about your background and experience related to this role.
-
-Candidate: I have been working as a software developer for the past 5 years, with a focus on backend development using Python and FastAPI. I've built several RESTful APIs and worked with various databases including PostgreSQL and MongoDB. In my current role, I've been responsible for designing and implementing microservices architecture for a fintech application that processes thousands of transactions daily.
-
-Interviewer: That's helpful context. Can you describe a challenging technical problem you've solved recently?
-
-Candidate: Recently, I had to optimize a database query that was causing performance issues in our application. The query was taking over 10 seconds to execute, which was unacceptable for our user experience. I analyzed the query execution plan and identified that we were missing some critical indexes. I also refactored the query to use more efficient joins and added caching for frequently accessed data. These changes reduced the query time to under 100ms, which significantly improved our application performance.
-
-Interviewer: Impressive optimization. How do you approach working in a team environment, especially when there are differing opinions on technical approaches?
-
-Candidate: I believe in open communication and data-driven decisions. When there are differing opinions, I try to understand each perspective and the reasoning behind it. I find it helpful to create a pros and cons list for each approach and evaluate them based on project requirements, performance implications, and maintainability. If needed, I'll create small prototypes to test different approaches. The goal is to reach a consensus that the team can support, even if it wasn't their initial preference.
-        `);
+        const fetchTranscriptText = async () => {
+          try {
+            const transcriptBlob = await getTranscript(sessionId);
+            return await transcriptBlob.text();
+          } catch (error) {
+            console.error('Error fetching transcript:', error);
+            // Generate fallback transcript content
+            return generateFallbackTranscript(sessionId);
+          }
+        };
         
+        // Fetch both in parallel
+        const [feedbackText, transcriptText] = await Promise.all([
+          fetchFeedbackText(),
+          fetchTranscriptText()
+        ]);
+        
+        setFeedbackContent(feedbackText);
+        setTranscriptContent(transcriptText);
         setLoading(false);
       } catch (err) {
         console.error('Error fetching report data:', err);
@@ -73,10 +67,9 @@ Candidate: I believe in open communication and data-driven decisions. When there
   // Handle download transcript
   const handleDownloadTranscript = async () => {
     try {
-      // In a real implementation, we would call the API to get the transcript file
-      // For now, we'll create a download from the content we have
-      const blob = new Blob([transcriptContent], { type: 'text/plain' });
-      const url = URL.createObjectURL(blob);
+      // Get the transcript from the API and download it
+      const transcriptBlob = await getTranscript(sessionId);
+      const url = URL.createObjectURL(transcriptBlob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `interview_${sessionId}_transcript.txt`;
@@ -93,10 +86,9 @@ Candidate: I believe in open communication and data-driven decisions. When there
   // Handle download feedback
   const handleDownloadFeedback = async () => {
     try {
-      // In a real implementation, we would call the API to get the feedback file
-      // For now, we'll create a download from the content we have
-      const blob = new Blob([feedbackContent], { type: 'text/plain' });
-      const url = URL.createObjectURL(blob);
+      // Get the feedback from the API and download it
+      const feedbackBlob = await getFeedback(sessionId);
+      const url = URL.createObjectURL(feedbackBlob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `interview_${sessionId}_feedback.txt`;
@@ -184,6 +176,42 @@ Candidate: I believe in open communication and data-driven decisions. When there
       )}
     </div>
   );
+};
+
+// Generate fallback feedback when API request fails
+const generateFallbackFeedback = (sessionId) => {
+  return `# Interview Feedback
+
+## Strengths
+- You participated in the interview process
+- You demonstrated interest in improving your interview skills
+
+## Areas for Improvement
+- Continue practicing your responses to common interview questions
+- Work on structuring your answers using the STAR method (Situation, Task, Action, Result)
+- Consider recording yourself to review your delivery and body language
+
+## Next Steps
+- Review the questions from this interview and prepare better responses
+- Research common questions for your target role and industry
+- Schedule another practice interview when you feel more prepared
+
+*Note: This is a fallback feedback report generated because the actual feedback could not be retrieved from the server.*`;
+};
+
+// Generate fallback transcript when API request fails
+const generateFallbackTranscript = (sessionId) => {
+  return `# Interview Transcript
+
+Your interview transcript could not be retrieved from the server. This may happen if:
+
+1. The interview session was not properly completed
+2. There was an error during the feedback generation process
+3. The server is temporarily unavailable
+
+Please try again later or start a new interview session.
+
+*Note: This is a fallback transcript generated because the actual transcript could not be retrieved from the server.*`;
 };
 
 export default Report;

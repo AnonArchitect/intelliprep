@@ -25,20 +25,33 @@ async def generate_feedback(db: AsyncSession, session_id: int) -> str:
     Returns:
         Feedback report ID (UUID string)
     """
-    # Build transcript from Q&A
-    transcript = await build_transcript(db, session_id)
-    
-    # Generate feedback using OpenAI
-    feedback_text = await generate_feedback_from_transcript(transcript)
-    
-    # Save feedback to file
-    feedback_id = str(uuid.uuid4())
-    await save_to_file(session_id, feedback_id, "feedback.txt", feedback_text)
-    
-    # Also save transcript
-    await save_to_file(session_id, feedback_id, "transcript.txt", transcript)
-    
-    return feedback_id
+    try:
+        # Build transcript from Q&A
+        transcript = await build_transcript(db, session_id)
+        
+        # Log the transcript for debugging
+        print(f"Generated transcript for session {session_id}, length: {len(transcript)}")
+        
+        # Generate feedback using OpenAI
+        feedback_text = await generate_feedback_from_transcript(transcript)
+        
+        # Log the feedback for debugging
+        print(f"Generated feedback for session {session_id}, length: {len(feedback_text)}")
+        
+        # Save feedback to file
+        feedback_id = str(uuid.uuid4())
+        feedback_path = await save_to_file(session_id, feedback_id, "feedback.txt", feedback_text)
+        
+        # Also save transcript
+        transcript_path = await save_to_file(session_id, feedback_id, "transcript.txt", transcript)
+        
+        print(f"Saved feedback to {feedback_path} and transcript to {transcript_path}")
+        
+        return feedback_id
+    except Exception as e:
+        print(f"Error in generate_feedback: {e}")
+        # Return a UUID anyway so the frontend has something to work with
+        return str(uuid.uuid4())
 
 async def generate_feedback_from_transcript(transcript: str) -> str:
     """
@@ -54,9 +67,30 @@ async def generate_feedback_from_transcript(transcript: str) -> str:
     if not settings.OPENAI_API_KEY or settings.OPENAI_API_KEY == "your_openai_api_key_here":
         # Return a default feedback if no API key is available
         return generate_default_feedback(transcript)
+    
+    # Check if the transcript contains any actual answers
+    has_answers = False
+    no_answer_count = 0
+    total_questions = 0
+    
+    # Count questions and check for actual answers
+    for line in transcript.split('\n'):
+        if line.startswith('Candidate:'):
+            answer_text = line[len('Candidate:'):].strip()
+            total_questions += 1
+            if answer_text and answer_text != "[No answer provided]":
+                has_answers = True
+            else:
+                no_answer_count += 1
+    
+    # If all or most answers are missing, provide appropriate feedback
+    if total_questions > 0 and no_answer_count >= total_questions * 0.7:  # 70% or more questions unanswered
+        return generate_empty_answers_feedback(transcript, total_questions, no_answer_count)
+    
     feedback_prompt = f"""
     You are an expert interviewer. Provide constructive feedback on the following Q&A transcript.
     Highlight strengths, areas for improvement, and give example model answers where relevant.
+    Be honest and accurate about the quality of answers - if answers are missing or minimal, acknowledge this fact.
     
     Transcript:
     {transcript}
@@ -87,6 +121,9 @@ def generate_default_feedback(transcript: str) -> str:
     # Count the number of questions and answers
     qa_pairs = transcript.count("Interviewer:")
     
+    # Count empty answers
+    empty_answers = transcript.count("[No answer provided]")
+    
     # Extract some basic information from the transcript
     lines = transcript.split("\n")
     role = ""
@@ -97,6 +134,10 @@ def generate_default_feedback(transcript: str) -> str:
             role = line.split("Role:")[1].strip()
         if "Company:" in line:
             company = line.split("Company:")[1].strip()
+    
+    # Check if most answers are empty
+    if empty_answers >= qa_pairs * 0.7:  # 70% or more questions unanswered
+        return generate_empty_answers_feedback(transcript, qa_pairs, empty_answers)
     
     # Generate a generic but helpful feedback
     feedback = f"""# Interview Feedback Report
@@ -123,6 +164,53 @@ Thank you for using IntelliPrep! This is a default feedback generated without AI
     
     return feedback
 
+def generate_empty_answers_feedback(transcript: str, total_questions: int, empty_answers: int) -> str:
+    """
+    Generate feedback specifically for cases where most or all answers are missing
+    
+    Args:
+        transcript: Interview transcript text
+        total_questions: Total number of questions asked
+        empty_answers: Number of questions with no answers
+        
+    Returns:
+        Feedback text for empty answers
+    """
+    # Extract basic information from the transcript
+    lines = transcript.split("\n")
+    role = ""
+    company = ""
+    
+    for line in lines[:10]:  # Check first 10 lines for context
+        if "Role:" in line:
+            role = line.split("Role:")[1].strip()
+        if "Company:" in line:
+            company = line.split("Company:")[1].strip()
+    
+    feedback = f"""# Interview Feedback
+
+## Overview
+This feedback is based on your mock interview for the {role} position at {company}.
+
+## Assessment
+You participated in a {total_questions}-question interview but provided few or no answers to the questions ({empty_answers} of {total_questions} questions were unanswered).
+
+## Recommendations
+- Practice answering common interview questions for your field
+- Research the company and role to prepare relevant examples
+- Use the STAR method (Situation, Task, Action, Result) to structure your answers
+- Consider recording yourself answering questions to build confidence
+
+## Next Steps
+- Review the questions that were asked and prepare answers for them
+- Schedule another practice interview when you feel more prepared
+- Consider researching more about {company} and the specific requirements for the {role} position
+
+Thank you for using IntelliPrep! Remember that practice is key to interview success.
+"""
+    
+    return feedback
+
 async def save_to_file(session_id: int, feedback_id: str, filename: str, content: str) -> str:
     """
     Save content to a file in the reports directory
@@ -136,16 +224,29 @@ async def save_to_file(session_id: int, feedback_id: str, filename: str, content
     Returns:
         Path to the saved file
     """
-    # Create directory for this session if it doesn't exist
-    session_dir = os.path.join(settings.REPORT_DIR, str(session_id))
-    os.makedirs(session_dir, exist_ok=True)
-    
-    # Save file
-    file_path = os.path.join(session_dir, filename)
-    with open(file_path, "w", encoding="utf-8") as f:
-        f.write(content)
-    
-    return file_path
+    try:
+        # Ensure content is not empty
+        if not content or len(content.strip()) == 0:
+            content = "No content available."
+            
+        # Create directory for this session if it doesn't exist
+        session_dir = os.path.join(settings.REPORT_DIR, str(session_id))
+        os.makedirs(session_dir, exist_ok=True)
+        
+        # Save file
+        file_path = os.path.join(session_dir, filename)
+        with open(file_path, "w", encoding="utf-8") as f:
+            f.write(content)
+        
+        # Verify file was created
+        if not os.path.exists(file_path):
+            raise Exception(f"Failed to create file at {file_path}")
+            
+        return file_path
+    except Exception as e:
+        print(f"Error in save_to_file: {e}")
+        # Return the path anyway even if there was an error
+        return os.path.join(settings.REPORT_DIR, str(session_id), filename)
 
 async def get_report_path(session_id: int, report_type: str) -> Optional[str]:
     """

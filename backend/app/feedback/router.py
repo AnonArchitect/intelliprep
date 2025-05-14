@@ -5,7 +5,7 @@ Handles report retrieval endpoints.
 from fastapi import APIRouter, Depends, HTTPException, status, Response
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.future import select
+from sqlalchemy import select
 import os
 
 from ..database import get_db
@@ -50,11 +50,30 @@ async def get_transcript(
     # Get transcript file path
     file_path = await get_report_path(session_id, "transcript")
     
+    # If transcript file doesn't exist, generate it on-the-fly
     if not file_path or not os.path.exists(file_path):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Transcript not found"
-        )
+        from ..interview.qa_logic import build_transcript
+        from .service import save_to_file
+        import uuid
+        
+        try:
+            # Build transcript
+            transcript_text = await build_transcript(db, session_id)
+            
+            # Save transcript to file
+            feedback_id = str(uuid.uuid4())
+            file_path = await save_to_file(session_id, feedback_id, "transcript.txt", transcript_text)
+            print(f"Generated transcript on-the-fly for session {session_id}")
+            
+            if not os.path.exists(file_path):
+                raise Exception("Failed to generate transcript file")
+                
+        except Exception as e:
+            print(f"Error generating transcript on-the-fly: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Error generating transcript: {str(e)}"
+            )
     
     return FileResponse(
         file_path, 
@@ -97,11 +116,27 @@ async def get_feedback(
     # Get feedback file path
     file_path = await get_report_path(session_id, "feedback")
     
+    # If feedback file doesn't exist, generate it on-the-fly
     if not file_path or not os.path.exists(file_path):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Feedback not found"
-        )
+        from .service import generate_feedback
+        
+        # Generate feedback now
+        try:
+            feedback_id = await generate_feedback(db, session_id)
+            print(f"Generated feedback on-the-fly for session {session_id}, ID: {feedback_id}")
+            
+            # Get the path to the newly generated file
+            file_path = await get_report_path(session_id, "feedback")
+            
+            if not file_path or not os.path.exists(file_path):
+                raise Exception("Failed to generate feedback file")
+                
+        except Exception as e:
+            print(f"Error generating feedback on-the-fly: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Error generating feedback: {str(e)}"
+            )
     
     return FileResponse(
         file_path, 
