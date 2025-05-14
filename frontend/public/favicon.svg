@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="32px" height="32px" viewBox="0 0 32 32" version="1.1" xmlns="http://www.w3.org/2000/svg">
+    <title>IntelliPrep Logo</title>
+    <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <circle fill="#3B82F6" cx="16" cy="16" r="16"></circle>
+        <path d="M10,8 L10,24 L12,24 L12,8 L10,8 Z" fill="white"></path>
+        <path d="M15,8 L15,10 L22,10 L22,15 L15,15 L15,17 L22,17 L22,22 L15,22 L15,24 L24,24 L24,8 L15,8 Z" fill="white"></path>
+    </g>
+</svg>

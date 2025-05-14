@@ -1,0 +1,17 @@
+fastapi==0.111.*
+uvicorn[standard]==0.29.*
+sqlalchemy==2.*
+aiosqlite==0.19.*
+python-jose[cryptography]==3.*
+passlib[bcrypt]==1.*
+openai==1.*
+openai-whisper==2024.1.0
+resume-parser==0.7.*
+python-docx
+PyMuPDF
+python-multipart
+pydantic[email]
+pydantic-settings
+pytest
+httpx
+pytest-asyncio
