@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { getTranscript, getFeedback } from '../api/reportApi';
+import { getTranscript, getFeedback, getTranscriptContent, getFeedbackContent, generateReport } from '../api/reportApi';
 
 /**
  * Report page component
@@ -15,67 +15,87 @@ const Report = () => {
   const [error, setError] = useState(null);
   const [feedbackContent, setFeedbackContent] = useState('');
   const [transcriptContent, setTranscriptContent] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generationError, setGenerationError] = useState(null);
   
   // Load report data
   useEffect(() => {
     const fetchReportData = async () => {
       try {
         setLoading(true);
+        setError(null);
         
-        // For demo purposes, we'll set sample content
-        // In a real implementation, we would fetch this from the API
-        setFeedbackContent(`
-# Interview Feedback
-
-## Strengths
-- Demonstrated strong technical knowledge in backend development
-- Provided specific examples of past projects
-- Clearly articulated problem-solving approach
-
-## Areas for Improvement
-- Consider providing more concise answers to behavioral questions
-- Elaborate more on teamwork experiences
-- Practice explaining complex technical concepts in simpler terms
-
-## Example Responses
-For the question about handling a difficult team situation, a more effective response would be:
-"When our team faced conflicting priorities on the payment processing feature, I organized a prioritization workshop with stakeholders. We used a weighted scoring model to reach consensus, resulting in a clear roadmap that satisfied both business and technical requirements."
-
-## Overall Assessment
-You demonstrated solid technical skills and experience. Focus on structuring your responses with the STAR method (Situation, Task, Action, Result) for behavioral questions to make your answers more impactful.
-        `);
+        // Fetch actual transcript and feedback from the API
+        const [transcript, feedback] = await Promise.all([
+          getTranscriptContent(sessionId),
+          getFeedbackContent(sessionId)
+        ]);
         
-        setTranscriptContent(`
-Interviewer: Tell me about your background and experience related to this role.
-
-Candidate: I have been working as a software developer for the past 5 years, with a focus on backend development using Python and FastAPI. I've built several RESTful APIs and worked with various databases including PostgreSQL and MongoDB. In my current role, I've been responsible for designing and implementing microservices architecture for a fintech application that processes thousands of transactions daily.
-
-Interviewer: That's helpful context. Can you describe a challenging technical problem you've solved recently?
-
-Candidate: Recently, I had to optimize a database query that was causing performance issues in our application. The query was taking over 10 seconds to execute, which was unacceptable for our user experience. I analyzed the query execution plan and identified that we were missing some critical indexes. I also refactored the query to use more efficient joins and added caching for frequently accessed data. These changes reduced the query time to under 100ms, which significantly improved our application performance.
-
-Interviewer: Impressive optimization. How do you approach working in a team environment, especially when there are differing opinions on technical approaches?
-
-Candidate: I believe in open communication and data-driven decisions. When there are differing opinions, I try to understand each perspective and the reasoning behind it. I find it helpful to create a pros and cons list for each approach and evaluate them based on project requirements, performance implications, and maintainability. If needed, I'll create small prototypes to test different approaches. The goal is to reach a consensus that the team can support, even if it wasn't their initial preference.
-        `);
-        
+        setTranscriptContent(transcript);
+        setFeedbackContent(feedback);
         setLoading(false);
       } catch (err) {
         console.error('Error fetching report data:', err);
-        setError('Failed to load interview report. Please try again.');
+        
+        // Provide more specific error messages based on the error
+        if (err.response && err.response.status === 404) {
+          setError('Interview report not found. Use the "Generate Report" button below to create it.');
+        } else {
+          setError('Failed to load interview report. Please try again later.');
+        }
+        
+        // Set fallback content for development/testing
+        if (process.env.NODE_ENV === 'development') {
+          console.log('Using fallback content for development');
+          setFeedbackContent('# Interview Feedback\n\nUnable to load feedback. Please try again later.');
+          setTranscriptContent('Interview transcript not available.');
+        }
+        
         setLoading(false);
       }
     };
     
-    fetchReportData();
+    if (sessionId) {
+      fetchReportData();
+    } else {
+      setError('Invalid interview session. Please go back to the dashboard and select a valid interview.');
+      setLoading(false);
+    }
   }, [sessionId]);
+  
+  // Handle generate report
+  const handleGenerateReport = async () => {
+    try {
+      setIsGenerating(true);
+      setGenerationError(null);
+      
+      // Call API to generate report
+      await generateReport(sessionId);
+      
+      // Fetch the newly generated content
+      const [transcript, feedback] = await Promise.all([
+        getTranscriptContent(sessionId),
+        getFeedbackContent(sessionId)
+      ]);
+      
+      setTranscriptContent(transcript);
+      setFeedbackContent(feedback);
+      setError(null); // Clear any previous errors
+      setIsGenerating(false);
+    } catch (err) {
+      console.error('Error generating report:', err);
+      setGenerationError('Failed to generate report. Please try again.');
+      setIsGenerating(false);
+    }
+  };
   
   // Handle download transcript
   const handleDownloadTranscript = async () => {
     try {
-      // In a real implementation, we would call the API to get the transcript file
-      // For now, we'll create a download from the content we have
-      const blob = new Blob([transcriptContent], { type: 'text/plain' });
+      // Get transcript blob from API
+      const blob = await getTranscript(sessionId);
+      
+      // Create download link
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -93,9 +113,10 @@ Candidate: I believe in open communication and data-driven decisions. When there
   // Handle download feedback
   const handleDownloadFeedback = async () => {
     try {
-      // In a real implementation, we would call the API to get the feedback file
-      // For now, we'll create a download from the content we have
-      const blob = new Blob([feedbackContent], { type: 'text/plain' });
+      // Get feedback blob from API
+      const blob = await getFeedback(sessionId);
+      
+      // Create download link
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -127,6 +148,29 @@ Candidate: I believe in open communication and data-driven decisions. When there
       {error && (
         <div className="alert alert-danger">
           {error}
+          {error.includes('Generate Report') && (
+            <div className="mt-md">
+              <button 
+                onClick={handleGenerateReport}
+                className="btn btn-primary"
+                disabled={isGenerating}
+              >
+                {isGenerating ? (
+                  <>
+                    <div className="spinner" style={{ width: '16px', height: '16px', marginRight: '8px' }}></div>
+                    Generating Report...
+                  </>
+                ) : 'Generate Report'}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      
+      {/* Generation error state */}
+      {generationError && (
+        <div className="alert alert-danger">
+          {generationError}
         </div>
       )}
       
@@ -146,7 +190,7 @@ Candidate: I believe in open communication and data-driven decisions. When there
             </div>
             
             <div className="card">
-              <div style={{ whiteSpace: 'pre-wrap' }}>
+              <div style={{ whiteSpace: 'pre-wrap' }} data-component-name="Report">
                 {feedbackContent}
               </div>
             </div>
@@ -165,7 +209,7 @@ Candidate: I believe in open communication and data-driven decisions. When there
             </div>
             
             <div className="card">
-              <div style={{ whiteSpace: 'pre-wrap' }}>
+              <div style={{ whiteSpace: 'pre-wrap' }} data-component-name="Report">
                 {transcriptContent}
               </div>
             </div>

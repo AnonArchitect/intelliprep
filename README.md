@@ -65,7 +65,7 @@ export GPT_MODEL=gpt-4o-mini  # or another model of your choice
 uvicorn app:app --reload
 ```
 
-The API will be available at http://localhost:8000
+The API will be available at http://localhost:8080
 
 ### Frontend Setup
 

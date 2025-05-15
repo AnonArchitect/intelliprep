@@ -124,6 +124,10 @@ async def build_transcript(db: AsyncSession, session_id: int) -> str:
     Returns:
         Formatted transcript text
     """
+    # Import required modules at the function level to avoid scope issues
+    from sqlalchemy import select, join
+    from ..models.models import Question, Answer
+    
     try:
         # Get session details
         session_result = await db.execute(
@@ -152,50 +156,42 @@ async def build_transcript(db: AsyncSession, session_id: int) -> str:
             f"\n## Questions and Answers\n"
         ]
         
-        # Directly query both questions and their corresponding answers
-        from sqlalchemy import select, outerjoin
-        from ..models.models import Question, Answer
+        # Get all questions for this session with their answers in a single query
+        # This is more efficient and ensures we get the correct pairings
+        query = select(Question, Answer).join(
+            Answer, 
+            Question.id == Answer.question_id, 
+            isouter=True  # Use outer join to include questions without answers
+        ).where(
+            Question.session_id == session_id
+        ).order_by(Question.turn)
         
-        # First, get all questions for this session
-        result = await db.execute(
-            select(Question)
-            .where(Question.session_id == session_id)
-            .order_by(Question.turn)
-        )
-        questions = result.scalars().all()
-        
-        # For each question, explicitly query its answer
-        for question in questions:
-            answer_result = await db.execute(
-                select(Answer)
-                .where(Answer.question_id == question.id)
-            )
-            answer = answer_result.scalars().first()
-            # Manually set the answer relationship
-            question.answer = answer
+        result = await db.execute(query)
+        qa_pairs = result.all()
         
         # No questions found
-        if not questions:
+        if not qa_pairs:
             transcript.append("No questions or answers recorded for this interview.")
             return "\n".join(transcript)
         
         # Add Q&A pairs
-        for i, q in enumerate(questions, 1):
+        for i, (question, answer) in enumerate(qa_pairs, 1):
             transcript.append(f"### Question {i}")
-            transcript.append(f"Interviewer: {q.text}")
+            transcript.append(f"Interviewer: {question.text}")
             
             # Get answer for this question
             answer_text = "[No answer provided]"
-            if hasattr(q, 'answer') and q.answer:
-                # Debug log to help diagnose issues
-                print(f"Answer for question {q.id}: {q.answer.id if q.answer else 'None'}, text: {q.answer.text if q.answer else 'None'}")
-                if q.answer.text:
-                    answer_text = q.answer.text
+            if answer and answer.text:
+                answer_text = answer.text
             
             transcript.append(f"Candidate: {answer_text}\n")
         
         return "\n".join(transcript)
         
     except Exception as e:
+        # Log the full error for debugging
+        import traceback
+        print(f"Error building transcript: {str(e)}")
+        print(traceback.format_exc())
         # Provide a fallback transcript in case of errors
         return f"Error building transcript: {str(e)}\n\nPlease try again or contact support if the issue persists."

@@ -6,7 +6,7 @@ import os
 
 if __name__ == "__main__":
     # Get port from environment or use default
-    port = int(os.getenv("PORT", 8000))
+    port = int(os.getenv("PORT", 8080))
     
     # Run the FastAPI application with uvicorn
     uvicorn.run(
