@@ -119,13 +119,20 @@ const Dashboard = () => {
             ) : (
               <div className="card">
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <colgroup>
+                    <col style={{ width: '15%' }} /> {/* Date */}
+                    <col style={{ width: '25%' }} /> {/* Role */}
+                    <col style={{ width: '25%' }} /> {/* Company */}
+                    <col style={{ width: '15%' }} /> {/* Status */}
+                    <col style={{ width: '20%' }} /> {/* Actions */}
+                  </colgroup>
                   <thead>
                     <tr>
                       <th style={{ textAlign: 'left', padding: 'var(--spacing-sm)' }}>Date</th>
                       <th style={{ textAlign: 'left', padding: 'var(--spacing-sm)' }}>Role</th>
                       <th style={{ textAlign: 'left', padding: 'var(--spacing-sm)' }}>Company</th>
                       <th style={{ textAlign: 'left', padding: 'var(--spacing-sm)' }}>Status</th>
-                      <th style={{ textAlign: 'right', padding: 'var(--spacing-sm)' }}>Actions</th>
+                      <th style={{ textAlign: 'center', padding: 'var(--spacing-sm)' }}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -136,17 +143,52 @@ const Dashboard = () => {
                         </td>
                         <td style={{ padding: 'var(--spacing-sm)' }}>{interview.role}</td>
                         <td style={{ padding: 'var(--spacing-sm)' }}>{interview.company}</td>
-                        <td style={{ padding: 'var(--spacing-sm)' }}>{interview.status}</td>
-                        <td style={{ padding: 'var(--spacing-sm)', textAlign: 'right' }}>
-                          {interview.status === 'COMPLETED' || interview.status === 'FEEDBACK_GENERATED' ? (
-                            <Link to={`/report/${interview.id}`} className="btn btn-outline btn-sm">
-                              View Report
-                            </Link>
-                          ) : (
-                            <Link to={`/interview/${interview.id}`} className="btn btn-primary btn-sm">
-                              Continue
-                            </Link>
-                          )}
+                        <td style={{ padding: 'var(--spacing-sm)' }}>
+                          {/* Format status values for better readability */}
+                          {(() => {
+                            // Status display mapping
+                            const statusMap = {
+                              'feedback_generated': 'Completed',
+                              'completed': 'Completed',
+                              'in_progress': 'In Progress'
+                            };
+                            // Return formatted status or original if not in mapping
+                            return statusMap[interview.status] || interview.status;
+                          })()}
+                        </td>
+                        <td style={{ padding: 'var(--spacing-sm)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+                            {/* Apply consistent button styling for both actions */}
+                            <div style={{ width: '100px' }}>
+                              {interview.status === 'completed' || interview.status === 'feedback_generated' ? (
+                                <Link 
+                                  to={`/report/${interview.id}#feedback`} 
+                                  className="btn btn-primary btn-sm"
+                                  style={{ 
+                                    width: '100%', 
+                                    textAlign: 'center',
+                                    textDecoration: 'none'
+                                  }}
+                                >
+                                  Feedback
+                                </Link>
+                              ) : (
+                                <Link 
+                                  to={`/interview/${interview.id}`} 
+                                  className="btn btn-sm"
+                                  style={{ 
+                                    width: '100%', 
+                                    textAlign: 'center',
+                                    backgroundColor: 'var(--success)',
+                                    color: 'white',
+                                    textDecoration: 'none'
+                                  }}
+                                >
+                                  Continue
+                                </Link>
+                              )}
+                            </div>
+                          </div>
                         </td>
                       </tr>
                     ))}

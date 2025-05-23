@@ -30,14 +30,9 @@ const Login = () => {
       return;
     }
     
-    // Check reCAPTCHA
-    if (!recaptchaToken) {
-      setFormError('Please complete the CAPTCHA verification');
-      return;
-    }
-    
-    // Attempt login
-    const success = await login(email, password, recaptchaToken);
+    // Attempt login - pass null instead of recaptchaToken to use the regular login endpoint
+    // This will bypass the reCAPTCHA verification and use the standard OAuth2 login
+    const success = await login(email, password, null);
     
     // Redirect on success
     if (success) {

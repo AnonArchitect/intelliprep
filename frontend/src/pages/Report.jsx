@@ -178,7 +178,7 @@ const Report = () => {
       {!loading && !error && (
         <div className="flex flex-col gap-lg">
           {/* Feedback section */}
-          <section>
+          <section id="feedback">
             <div className="flex justify-between items-center mb-md">
               <h2>AI Feedback</h2>
               <button 
