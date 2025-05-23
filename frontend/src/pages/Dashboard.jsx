@@ -120,11 +120,11 @@ const Dashboard = () => {
               <div className="card">
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <colgroup>
-                    <col style={{ width: '15%' }} /> {/* Date */}
-                    <col style={{ width: '25%' }} /> {/* Role */}
-                    <col style={{ width: '25%' }} /> {/* Company */}
-                    <col style={{ width: '15%' }} /> {/* Status */}
-                    <col style={{ width: '20%' }} /> {/* Actions */}
+                    <col style={{ width: '15%' }} />
+                    <col style={{ width: '25%' }} />
+                    <col style={{ width: '25%' }} />
+                    <col style={{ width: '15%' }} />
+                    <col style={{ width: '20%' }} />
                   </colgroup>
                   <thead>
                     <tr>
