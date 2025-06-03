@@ -11,13 +11,13 @@ const TestimonialCarousel = () => {
       name: 'Tasha, 25',
       position: 'UI/UX @ Self Employed',
       image: '/tasha-profile.jpg', // Using local image from public directory
-      quote: 'Interviews used to stress me out big time, but IntelliPrep made it super easy. No joke, it helped me nail every system design question during my interviews. I landed a $220k position, and it\'s all thanks to this app. This thing is fire!'
+      quote: 'Interviews used to stress me out big time, but IntelliPrep made it super easy. No joke, it helped me nail every system design question during my interviews. I landed a $220k position, and it\'s all thanks to this app. This app is great!'
     },
     {
       name: 'Megan, 26',
       position: 'Project Manager @ Agentic Future',
       image: '/megan-profile.jpg', // Using local image from public directory
-      quote: 'Before I found IntelliPrep, preparing for project management interviews was overwhelming. This tool helped me nail all the behavioral questions and the project lifecycle scenarios like a pro. Thanks to IntelliPrep, I landed a $140k role at Netflix! No fluff, just straight results—this tool is a must-have!'
+      quote: 'Before I found IntelliPrep, preparing for project management interviews was overwhelming. This tool helped me nail all the behavioral questions and the project lifecycle scenarios like a pro. Thanks to IntelliPrep, I landed a $140k role at Agentic Future! No fluff, just straight results—this tool is a must-have!'
     },
     {
       name: 'James, 50',
@@ -27,7 +27,7 @@ const TestimonialCarousel = () => {
     },
     {
       name: 'Michael, 28',
-      position: 'Software Engineer @ IntelliPrep',
+      position: 'Sr. Software Engineer @ CompetitorMarketplaces',
       image: '/michael-profile.jpg', // Using local image path for the uploaded profile picture
       quote: 'IntelliPrep was a game-changer for my technical interviews. The AI-generated questions were spot-on for my target role, and the feedback helped me identify weak areas. After just two weeks of practice, I aced my interview and landed a senior position with a $195k package!'
     }

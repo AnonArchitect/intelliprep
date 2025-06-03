@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { getUserResumes } from '../api/resumeApi';
+import { getUserResumes, deleteResume } from '../api/resumeApi';
 import { getUserInterviews } from '../api/interviewApi';
 
 /**
@@ -13,6 +13,8 @@ const Dashboard = () => {
   const [interviews, setInterviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
   
   // Fetch user data on component mount
   useEffect(() => {
@@ -39,6 +41,42 @@ const Dashboard = () => {
     fetchUserData();
   }, []);
   
+  /**
+   * Handle delete resume
+   * @param {Object} resume Resume to delete
+   */
+  const handleDeleteClick = (resume) => {
+    setDeleteConfirmation(resume);
+  };
+  
+  /**
+   * Confirm and delete resume
+   */
+  const confirmDelete = async () => {
+    if (!deleteConfirmation) return;
+    
+    try {
+      setDeleteLoading(true);
+      await deleteResume(deleteConfirmation.id);
+      
+      // Update state to remove deleted resume
+      setResumes(resumes.filter(r => r.id !== deleteConfirmation.id));
+      setDeleteConfirmation(null);
+    } catch (err) {
+      console.error('Error deleting resume:', err);
+      setError('Failed to delete resume. Please try again.');
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+  
+  /**
+   * Cancel delete confirmation
+   */
+  const cancelDelete = () => {
+    setDeleteConfirmation(null);
+  };
+  
   return (
     <div>
       <h1>Dashboard</h1>
@@ -56,6 +94,39 @@ const Dashboard = () => {
       {error && (
         <div className="alert alert-danger">
           {error}
+        </div>
+      )}
+      
+      {/* Delete Confirmation Modal */}
+      {deleteConfirmation && (
+        <div className="modal-overlay">
+          <div className="modal">
+            <h3>Delete Resume</h3>
+            <p>Are you sure you want to delete "{deleteConfirmation.filename}"?</p>
+            <p className="alert alert-warning">This action cannot be undone.</p>
+            
+            <div className="flex justify-end gap-md mt-lg">
+              <button 
+                className="btn btn-outline" 
+                onClick={cancelDelete}
+                disabled={deleteLoading}
+              >
+                Cancel
+              </button>
+              <button 
+                className="btn btn-danger" 
+                onClick={confirmDelete}
+                disabled={deleteLoading}
+              >
+                {deleteLoading ? (
+                  <>
+                    <span className="spinner-sm"></span>
+                    Deleting...
+                  </>
+                ) : 'Delete'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
       
@@ -99,6 +170,12 @@ const Dashboard = () => {
                         }}
                       >
                         Start Interview
+                      </button>
+                      <button
+                        className="btn btn-danger"
+                        onClick={() => handleDeleteClick(resume)}
+                      >
+                        Delete
                       </button>
                     </div>
                   </div>

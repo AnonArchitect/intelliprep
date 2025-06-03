@@ -38,7 +38,16 @@ export const getResume = async (resumeId) => {
  * @returns {Promise} - List of resumes
  */
 export const getUserResumes = async () => {
-  // This endpoint would need to be added to the backend
   const response = await api.get('/resume/user');
   return response.data;
+};
+
+/**
+ * Delete a resume by ID
+ * @param {number} resumeId - ID of the resume to delete
+ * @returns {Promise} - Empty response on success
+ */
+export const deleteResume = async (resumeId) => {
+  await api.delete(`/resume/${resumeId}`);
+  return true;
 };

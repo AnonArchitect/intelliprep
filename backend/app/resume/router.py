@@ -15,6 +15,46 @@ from ..auth.service import get_current_user
 
 router = APIRouter()
 
+@router.delete("/{resume_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_resume(
+    resume_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Delete a resume by ID
+    
+    Args:
+        resume_id: ID of the resume to delete
+        db: Database session
+        current_user: Authenticated user
+        
+    Returns:
+        204 No Content on success
+    """
+    # Query the resume to verify ownership
+    result = await db.execute(
+        select(Resume).where(
+            Resume.id == resume_id,
+            Resume.user_id == current_user.id
+        )
+    )
+    resume = result.scalars().first()
+    
+    # Check if resume exists and belongs to user
+    if not resume:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Resume not found"
+        )
+    
+    # Delete the resume
+    await db.delete(resume)
+    await db.commit()
+    
+    # Return no content
+    return None
+
 @router.get("/user")
 async def get_user_resumes(
     db: AsyncSession = Depends(get_db),
