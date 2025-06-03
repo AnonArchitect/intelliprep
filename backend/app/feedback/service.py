@@ -54,10 +54,11 @@ async def generate_feedback_from_transcript(transcript: str) -> str:
     if not settings.OPENAI_API_KEY or settings.OPENAI_API_KEY == "your_openai_api_key_here":
         # Return a default feedback if no API key is available
         return generate_default_feedback(transcript)
+    # Interview Agent Role - Evaluate further for effectiveness and further definition
     feedback_prompt = f"""
-    You are an expert interviewer. Provide constructive feedback on the following Q&A transcript.
-    Highlight strengths, areas for improvement, and give example model answers where relevant.
-    
+    You are an expert interviewer, interview coach, recruiter and hiring manager. Provide constructive feedback on the following Q&A transcript and its relevancy to the resume, job description, job title and company provided by the user.
+    Highlight strengths, areas for improvement, and give example model answers where relevant (ideally leveraging the 'STAR method' for behavioral questions).
+
     Transcript:
     {transcript}
     """

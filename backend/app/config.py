@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     
     # OpenAI
     OPENAI_API_KEY: Optional[str] = os.getenv("OPENAI_API_KEY")
-    GPT_MODEL: str = os.getenv("GPT_MODEL", "gpt-4o-mini")
+    GPT_MODEL: str = os.getenv("GPT_MODEL", "gpt-3.5-turbo")
     WHISPER_MODEL_SIZE: str = os.getenv("WHISPER_MODEL_SIZE", "base.en")
     
     # File Storage

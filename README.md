@@ -17,7 +17,7 @@ IntelliPrep is a local-first, web-based AI interview coach that helps you prepar
 - Python 3.11
 - FastAPI
 - SQLAlchemy ORM with SQLite
-- OpenAI API (GPT-4o-mini for questions/feedback, Whisper for speech-to-text)
+- OpenAI API (gpt-3.5-turbo for questions/feedback, Whisper for speech-to-text)
 - JWT Authentication
 
 ### Frontend
@@ -57,7 +57,7 @@ pip install -r requirements.txt
 4. Set up environment variables:
 ```bash
 export OPENAI_API_KEY=your_openai_api_key
-export GPT_MODEL=gpt-4o-mini  # or another model of your choice
+export GPT_MODEL=gpt-3.5-turbo  # or another model of your choice
 ```
 
 5. Run the backend server:
