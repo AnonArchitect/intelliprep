@@ -134,12 +134,27 @@ const Interview = () => {
   };
   
   return (
-    <div>
-      <h1>Interview Session</h1>
+    <div className="container mx-auto px-4 py-6" style={{ maxWidth: '900px' }}>
+      <h1 style={{ 
+        fontSize: '2rem',
+        fontWeight: '700',
+        color: '#1e3a8a',
+        marginBottom: '1.5rem',
+        borderBottom: '3px solid #e5e7eb',
+        paddingBottom: '0.75rem'
+      }}>Interview Session</h1>
       
       {/* Error message */}
       {error && (
-        <div className="alert alert-danger">
+        <div className="alert alert-danger" style={{
+          backgroundColor: '#fee2e2',
+          color: '#b91c1c',
+          padding: '1rem',
+          borderRadius: '0.5rem',
+          marginBottom: '1.5rem',
+          border: '1px solid #fca5a5',
+          fontWeight: '500'
+        }}>
           {error}
         </div>
       )}
@@ -155,19 +170,44 @@ const Interview = () => {
       )}
       
       {/* Answer section */}
-      <div className="card mt-lg">
-        <h3>Your Answer</h3>
+      <div className="card mt-lg" style={{
+        padding: '1.5rem',
+        borderRadius: '0.5rem',
+        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.05)',
+        border: '1px solid #e5e7eb',
+        marginTop: '2rem'
+      }}>
+        <h3 style={{
+          fontSize: '1.25rem',
+          fontWeight: '600',
+          color: '#2563eb',
+          marginBottom: '1.25rem',
+          borderBottom: '2px solid #e5e7eb',
+          paddingBottom: '0.5rem'
+        }}>Your Answer</h3>
         
         {/* Audio recorder */}
-        <AudioRecorder
-          onTranscriptionComplete={handleTranscriptionComplete}
-          isRecording={isRecording}
-          setIsRecording={setIsRecording}
-        />
+        <div style={{ marginBottom: '1.5rem' }}>
+          <AudioRecorder
+            onTranscriptionComplete={handleTranscriptionComplete}
+            isRecording={isRecording}
+            setIsRecording={setIsRecording}
+          />
+        </div>
         
         {/* Text answer */}
-        <div className="form-group mt-md">
-          <label htmlFor="answer">Your answer (type or speak):</label>
+        <div className="form-group" style={{ marginTop: '1rem' }}>
+          <label 
+            htmlFor="answer" 
+            style={{
+              display: 'block',
+              marginBottom: '0.5rem',
+              fontSize: '1rem',
+              fontWeight: '500',
+              color: '#4b5563'
+            }}>
+            Your answer (type or speak):
+          </label>
           <textarea
             id="answer"
             value={answer}
@@ -175,15 +215,44 @@ const Interview = () => {
             placeholder="Type your answer here or use the recorder above..."
             rows={6}
             disabled={isRecording || isSubmitting}
+            style={{
+              width: '100%',
+              padding: '0.75rem',
+              borderRadius: '0.375rem',
+              border: '1px solid #d1d5db',
+              fontSize: '1rem',
+              lineHeight: '1.5',
+              transition: 'border-color 0.15s ease-in-out',
+              backgroundColor: isRecording || isSubmitting ? '#f9fafb' : 'white',
+              opacity: isRecording || isSubmitting ? '0.75' : '1'
+            }}
           />
         </div>
         
         {/* Action buttons */}
-        <div className="flex justify-between mt-lg">
+        <div style={{ 
+          display: 'flex', 
+          justifyContent: 'space-between', 
+          marginTop: '1.5rem',
+          alignItems: 'center' 
+        }}>
           <button
             onClick={handleFinishInterview}
             className="btn btn-outline"
             disabled={isSubmitting}
+            style={{
+              padding: '0.625rem 1.25rem',
+              borderRadius: '0.375rem',
+              backgroundColor: 'transparent',
+              border: '1px solid #2563eb',
+              color: '#2563eb',
+              fontWeight: '500',
+              fontSize: '0.95rem',
+              cursor: isSubmitting ? 'not-allowed' : 'pointer',
+              transition: 'all 0.2s ease',
+              opacity: isSubmitting ? '0.6' : '1',
+              boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)'
+            }}
           >
             End Interview
           </button>
@@ -192,15 +261,48 @@ const Interview = () => {
             onClick={handleSubmitAnswer}
             className="btn btn-primary"
             disabled={!answer.trim() || isSubmitting}
+            style={{
+              padding: '0.625rem 1.25rem',
+              borderRadius: '0.375rem',
+              backgroundColor: (!answer.trim() || isSubmitting) ? '#93c5fd' : '#2563eb',
+              border: 'none',
+              color: 'white',
+              fontWeight: '500',
+              fontSize: '0.95rem',
+              cursor: (!answer.trim() || isSubmitting) ? 'not-allowed' : 'pointer',
+              transition: 'all 0.2s ease',
+              opacity: (!answer.trim() || isSubmitting) ? '0.8' : '1',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)'
+            }}
           >
             {isSubmitting ? (
-              <>
-                <div className="spinner" style={{ width: '16px', height: '16px', marginRight: '8px' }}></div>
-                Submitting...
-              </>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div 
+                  className="spinner" 
+                  style={{ 
+                    width: '16px', 
+                    height: '16px', 
+                    marginRight: '8px',
+                    border: '2px solid white',
+                    borderTopColor: 'transparent',
+                    borderRadius: '50%',
+                    animation: 'spin 1s linear infinite'
+                  }}
+                />
+                <span>Submitting...</span>
+              </div>
             ) : 'Submit Answer'}
           </button>
         </div>
+        
+        {/* Add animation for the spinner */}
+        <style>
+          {`
+            @keyframes spin {
+              to { transform: rotate(360deg); }
+            }
+          `}
+        </style>
       </div>
     </div>
   );

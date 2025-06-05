@@ -61,7 +61,7 @@ const QuestionCard = ({ question, ttsEnabled, currentRound, totalRounds }) => {
     <div className="card">
       {/* Progress indicator */}
       <div className="flex justify-between items-center mb-md">
-        <span className="text-secondary">
+        <span className="text-secondary font-medium">
           Question {currentRound} of {totalRounds}
         </span>
         
@@ -73,10 +73,30 @@ const QuestionCard = ({ question, ttsEnabled, currentRound, totalRounds }) => {
         )}
       </div>
       
-      {/* Question display */}
-      <div className="bg-background p-lg rounded-md border border-border">
-        <h3 className="mb-sm">Interviewer asks:</h3>
-        <p className="text-lg">{question}</p>
+      {/* Question display - Enhanced styling */}
+      <div className="bg-background p-lg rounded-md border border-border shadow-sm" 
+           style={{ 
+             boxShadow: '0 4px 6px rgba(0, 0, 0, 0.05)', 
+             padding: '1.5rem',
+           }}>
+        <h3 className="mb-md text-primary font-bold" style={{ 
+          fontSize: '1.25rem', 
+          color: '#2563eb',
+          borderBottom: '2px solid #e5e7eb',
+          paddingBottom: '0.5rem',
+          marginBottom: '1rem'
+        }}>
+          Interviewer asks:
+        </h3>
+        <p className="text-xl font-medium" style={{ 
+          lineHeight: '1.6',
+          fontSize: '1.35rem',
+          color: '#111827',
+          letterSpacing: '0.01em',
+          padding: '0.5rem 0.25rem'
+        }}>
+          {question}
+        </p>
       </div>
     </div>
   );

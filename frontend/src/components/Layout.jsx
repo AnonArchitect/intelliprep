@@ -8,11 +8,26 @@ import Footer from './Footer';
  */
 const Layout = () => {
   return (
-    <div className="flex flex-col min-h-screen">
+    <div style={{
+      display: 'flex', 
+      flexDirection: 'column',
+      minHeight: '100vh',
+      backgroundColor: '#f9fafb'
+    }}>
       <Navbar />
       
-      <main className="container flex-grow py-lg">
-        <Outlet />
+      <main style={{
+        flexGrow: 1,
+        padding: '2rem 0',
+        width: '100%'
+      }}>
+        <div style={{
+          maxWidth: '1200px',
+          margin: '0 auto',
+          padding: '0 1rem'
+        }}>
+          <Outlet />
+        </div>
       </main>
       
       <Footer />

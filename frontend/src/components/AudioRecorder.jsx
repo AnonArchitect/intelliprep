@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AudioRecorder as VoiceRecorder } from 'react-audio-voice-recorder';
 import { transcribeAudio } from '../api/audioApi';
+import '../styles/audioRecorder.css';
 
 /**
  * Audio recorder component for interview answers
@@ -49,10 +50,14 @@ const AudioRecorder = ({ onTranscriptionComplete, isRecording, setIsRecording })
   };
   
   return (
-    <div className="audio-recorder">
-      {error && <div className="error-message">{error}</div>}
+    <div className={`audio-recorder-container ${isRecording ? 'audio-recorder-recording' : ''}`}>
+      {error && (
+        <div className="audio-recorder-error">
+          {error}
+        </div>
+      )}
       
-      <div className="recorder-controls">
+      <div className="recorder-controls-container">
         <VoiceRecorder 
           onRecordingComplete={processAudio}
           onStartRecording={handleRecordingStart}
@@ -67,16 +72,41 @@ const AudioRecorder = ({ onTranscriptionComplete, isRecording, setIsRecording })
         
         {isProcessing && (
           <div className="processing-indicator">
-            <div className="spinner"></div>
+            <div className="audio-recorder-spinner"></div>
             <span>Transcribing audio...</span>
           </div>
         )}
       </div>
       
       {/* Instructions */}
-      <p className="text-secondary text-sm">
-        Click the microphone icon to start recording and the stop button when finished.
-      </p>
+      <div className="instructions-container">
+        <p className="instructions-text">
+          <svg 
+            className="instructions-icon"
+            width="16" 
+            height="16" 
+            viewBox="0 0 24 24" 
+            fill="none" 
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path 
+              d="M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z" 
+              stroke="currentColor" 
+              strokeWidth="1.5" 
+              strokeLinecap="round" 
+              strokeLinejoin="round"
+            />
+            <path 
+              d="M19.4 12H21M3 12h1.6M12 4.6V3M12 21v-1.6M18.354 5.646l1.06 1.06M4.586 19.414l1.06 1.06M4.586 5.646l1.06-1.06M18.354 19.414l1.06-1.06" 
+              stroke="currentColor" 
+              strokeWidth="1.5" 
+              strokeLinecap="round" 
+              strokeLinejoin="round"
+            />
+          </svg>
+          Click the microphone icon to start recording and the stop button when finished.
+        </p>
+      </div>
     </div>
   );
 };
