@@ -5,7 +5,8 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
-    port: 5173,
+    // Allow the port to be set by the environment or CLI arguments
+    // while maintaining the default port for local development
     proxy: {
       // Proxy API requests to backend during development
       '/api': {

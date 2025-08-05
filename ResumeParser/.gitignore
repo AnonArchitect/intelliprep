@@ -1,0 +1,7 @@
+venv*/
+__pycache__/
+*.pyc
+dist/
+build/
+.resume-xtract.egg-info/
+.env

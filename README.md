@@ -1,6 +1,6 @@
 # IntelliPrep - AI Interview Coach
 
-IntelliPrep is a local-first, web-based AI interview coach that helps you prepare for job interviews by simulating real interview scenarios and providing constructive feedback.
+IntelliPrep is a local-first, web-based AI interview coach that helps you prepare for job interviews by simulating real interview scenarios and providing constructive feedback based on target job role, company and resume.
 
 ## Features
 
@@ -38,7 +38,7 @@ IntelliPrep is a local-first, web-based AI interview coach that helps you prepar
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/yourusername/intelliprep.git
+git clone https://github.com/anonarchitect/intelliprep.git
 cd intelliprep
 ```
 

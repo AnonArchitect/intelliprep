@@ -6,7 +6,9 @@ import axios from 'axios';
 
 // Create axios instance with base URL
 const api = axios.create({
-  baseURL: (import.meta.env.VITE_API_URL || 'http://localhost:8080') + '/api/v1',
+  // Use relative URL when in development to leverage Vite's proxy
+  // This ensures the request works regardless of what port the frontend is running on
+  baseURL: '/api/v1',
   headers: {
     'Content-Type': 'application/json',
   },
